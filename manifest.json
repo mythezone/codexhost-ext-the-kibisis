@@ -1,0 +1,19 @@
+{
+  "manifestVersion": 2,
+  "id": "the-folio",
+  "version": "0.2.0",
+  "name": { "en": "The Kibisis", "zh-CN": "神囊" },
+  "description": {
+    "en": "Keep tasks and manual server commands, bookmarked notes, long reads, and files from conversations in one library across devices. Revisit source threads, view statistics, and export items in batches.",
+    "zh-CN": "跨端整理对话中的待办与手动服务器命令、收藏笔记、长篇待阅和文件。支持回到原对话、查看统计，以及批量导出 Markdown 或 JSON。"
+  },
+  "author": "mythezone",
+  "repository": "https://github.com/mythezone/codexhost-ext-the-kibisis",
+  "categories": ["workflow", "tools"],
+  "icon": "assets/icon.png",
+  "screenshots": ["assets/screenshots/kibisis-light.webp", "assets/screenshots/kibisis-dark.webp"],
+  "page": { "apiVersion": 1, "entry": "page/index.mjs", "style": "page/style.css", "title": { "en": "The Kibisis", "zh-CN": "神囊" } },
+  "web": { "apiVersion": 1, "entry": "web/index.mjs", "style": "web/style.css" },
+  "desktop": { "apiVersion": 1, "script": "desktop/index.js", "style": "desktop/style.css" },
+  "backend": { "apiVersion": 1, "entry": "backend/index.mjs" }
+}

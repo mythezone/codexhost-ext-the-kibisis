@@ -1,0 +1,15 @@
+.folio-capture {
+  color: var(--cx-page-text, CanvasText);
+  background: var(--cx-page-surface, Canvas);
+  border-top: 1px solid var(--cx-page-border, color-mix(in srgb, currentColor 18%, transparent));
+  padding: 4px 12px;
+  font: 0.82rem/1.5 ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
+}
+.folio-capture summary { cursor: pointer; width: fit-content; font-weight: 680; }
+.folio-capture summary::marker { color: light-dark(#9d6906, #ffd45b); }
+.folio-capture > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
+.folio-capture-preview { flex: 1 1 12em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.folio-capture button { font: inherit; font-weight: 650; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 58%, transparent); padding: 3px 10px; border-radius: 7px; cursor: pointer; }
+.folio-capture button:hover:enabled { background: #ffd45b; color: #15294b; border-color: #273b5a; }
+.folio-capture button:disabled { opacity: 0.5; cursor: default; }
+.folio-capture [role="status"]:empty { display: none; }

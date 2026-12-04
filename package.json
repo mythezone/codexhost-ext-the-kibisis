@@ -1,0 +1,18 @@
+{
+  "name": "codexhost-ext-the-kibisis",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "pack": "npm run build && node scripts/pack.mjs",
+    "test": "npm run pack && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "~0.25.12",
+    "jsdom": "^26.1.0",
+    "typescript": "~5.9.3"
+  }
+}

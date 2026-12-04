@@ -1,0 +1,22 @@
+.folio-shortcut, .folio-dialog-close {
+  font: inherit; color: inherit; border: 0; border-radius: 7px;
+  padding: 6px 12px; background: transparent; cursor: pointer;
+}
+.folio-shortcut { display: flex; align-items: center; gap: 0.55em; text-align: start; width: 100%; font-weight: 680; }
+.folio-shortcut::before { content: ""; width: 0.55em; height: 0.55em; border-radius: 2px; background: #ffd45b; border: 1px solid #273b5a; transform: rotate(45deg); }
+.folio-shortcut:hover, .folio-dialog-close:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.folio-dialog {
+  --cx-page-bg: light-dark(#fff, #101e36);
+  --cx-page-surface: light-dark(#fff, #172a46);
+  --cx-page-text: light-dark(#10254c, #ecf4ff);
+  --cx-page-text-muted: light-dark(#536783, #b7c7df);
+  --cx-page-accent: light-dark(#1356ed, #80eafa);
+  --cx-page-danger: light-dark(#9d2c2c, #ffa7a7);
+  --cx-page-border: light-dark(#c7d4e7, #3b506d);
+  --cx-page-radius: 12px;
+  background: var(--cx-page-bg); color: var(--cx-page-text);
+  border: 1px solid var(--cx-page-border); border-radius: var(--cx-page-radius);
+  padding: 0; margin: auto; width: min(96vw, 76rem); max-height: 92vh; overflow: auto;
+}
+.folio-dialog::backdrop { background: rgb(9 22 43 / 45%); }
+.folio-dialog-close { display: block; margin: 8px 8px 0 auto; }
