@@ -1,7 +1,7 @@
 {
   "manifestVersion": 2,
   "id": "the-folio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": { "en": "The Kibisis", "zh-CN": "神囊" },
   "description": {
     "en": "Keep tasks and manual server commands, bookmarked notes, long reads, and files from conversations in one library across devices. Revisit source threads, view statistics, and export items in batches.",

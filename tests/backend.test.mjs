@@ -29,7 +29,7 @@ test("activates exactly nine stable methods; defaults and full provenance round-
   assert.deepEqual([...handlers.keys()].sort(), [
     "health", "items/list", "items/get", "items/create", "items/update", "items/delete", "files/read", "stats", "export",
   ].map(name => "folio/" + name).sort());
-  assert.deepEqual(await call("health"), { ok: true, extensionId: "the-folio", version: "0.2.0",
+  assert.deepEqual(await call("health"), { ok: true, extensionId: "the-folio", version: "0.3.0",
     protocolVersion: 1, dataDir: dir, itemCount: 0 });
   const source = { nodeId: "n", nodeName: "Node", workspaceId: "w", workspaceTitle: "Workspace",
     cwd: "/srv/app", threadId: "t", threadTitle: "Deploy", harnessId: "codex", blockId: "b",

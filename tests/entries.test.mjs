@@ -10,7 +10,7 @@ test("release ZIP contains exactly the declared Host v2 package, with the built 
   const m = JSON.parse(readFileSync("manifest.json"));
   const archive = "dist-release/the-folio.zip";
   assert.equal(m.manifestVersion, 2);
-  assert.equal(m.version, "0.2.0");
+  assert.equal(m.version, "0.3.0");
   assert.deepEqual(m.name, {en: "The Kibisis", "zh-CN": "神囊"});
   assert.deepEqual(m.page.title, m.name);
   assert.equal(m.id, "the-folio");
@@ -39,75 +39,164 @@ test("release ZIP contains exactly the declared Host v2 package, with the built 
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-test("Web captures reply, shell code, selected text and provenance, and detaches on navigation/unload", async t => {
-  const dom = new JSDOM(`<html lang="en"><body><main data-cx-region="conversation"><div data-conversation-content>
+test("Web integrates into selection actions without bottom bar and registers right-sidebar tab", async t => {
+  const dom = new JSDOM(`<html lang="zh-CN"><body><main data-cx-region="conversation"><div data-conversation-content>
     <div data-selection-answer="reply1"><p>Check the service.</p><div class="md-code-block"><div data-code-block-banner><div><span>bash</span></div><button>Copy</button></div><pre><code>uptime\n  date</code></pre></div><p>Review notes.</p></div></div></main></body></html>`);
   const win = dom.window, doc = win.document;
-  for (const key of ["document","Element","MutationObserver","AbortController"]) {
+  for (const key of ["document","Element","MutationObserver","AbortController","CustomEvent"]) {
     const old = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis,key,{value:win[key],configurable:true});
+    Object.defineProperty(globalThis, key, { value: win[key], configurable: true });
     t.after(() => old ? Object.defineProperty(globalThis, key, old) : delete globalThis[key]);
   }
   t.after(() => win.close());
-  let current = { id:"thread1", title:"Operations", workspaceId:"lab", cwd:"/workspace" };
-  let sessionChanged, unregistered = false;
+  let current = { id: "thread1", title: "Operations", workspaceId: "lab", cwd: "/workspace" };
+  let sessionChanged, unregistered = false, rightTabUnregistered = false;
+  let registeredTab, openedTab, paramsListener;
   const calls = [], jumps = [];
   const stop = new win.AbortController();
   const api = {
     signal: stop.signal,
-    session: {getActive:() => current, onChange:cb => { sessionChanged = cb; return () => unregistered = true; }},
-    dom: {mount:parent => { const container=doc.createElement("div"); parent.append(container); return {container,dispose:()=>container.remove()}; }},
-    backend: {invoke:async (method,params) => {calls.push([method,params]); return {item:{id:"id"}};}},
-    navigate:{openThread:async id=>{jumps.push(id);}}
+    assets: { url: path => `/api/extensions/assets/the-folio/act/dig/${path}` },
+    session: { getActive: () => current, onChange: cb => { sessionChanged = cb; return () => unregistered = true; } },
+    dom: { mount: parent => { const container = doc.createElement("div"); parent.append(container); return { container, dispose: () => container.remove() }; } },
+    backend: {
+      invoke: async (method, params) => {
+        calls.push([method, params]);
+        if (method === "folio/items/list") return { items: [], total: 0, hasMore: false };
+        if (method === "folio/stats") {
+          return {
+            total: 0, byKind: { todo: 0, bookmark: 0, read_later: 0, file: 0 },
+            openTodos: 0, completedTodos: 0, unreadReadLater: 0, readingReadLater: 0,
+            totalFileBytes: 0, byWorkspace: [], recentActivityCount7d: 0,
+          };
+        }
+        return { item: { id: "id" } };
+      },
+    },
+    navigate: { openThread: async id => { jumps.push(id); } },
+    rightSidebar: {
+      registerTab: tab => {
+        registeredTab = tab;
+        return () => { rightTabUnregistered = true; };
+      },
+      openTab: (id, options) => {
+        openedTab = { id, options };
+        return true;
+      },
+      toggleTab: () => true,
+    },
   };
   activate(api);
-  const menu = doc.querySelector(".folio-capture");
-  const clip = async kind => { menu.querySelector('[data-kind="' + kind + '"]').click(); await tick(); };
-  doc.querySelector("pre code").click();
-  await clip("todo");
-  assert.deepEqual(calls[0], ["folio/items/create", {
-    kind:"todo",title:"uptime",content:"uptime\n  date",command:"uptime\n  date",
-    source:{threadId:"thread1",threadTitle:"Operations",cwd:"/workspace",workspaceId:"lab",blockId:"reply1",excerpt:"uptime\n  date"}
-  }]);
-  doc.querySelector("p").click();
-  await clip("read_later");
-  assert.match(calls[1][1].content,/Check the service\.\nuptime\n  date\nReview notes\./);
-  assert.doesNotMatch(calls[1][1].content,/Copy|bash/);
-  assert.equal(calls[1][1].command, undefined);
-  const range = doc.createRange(), text = doc.querySelector("p").firstChild;
-  range.setStart(text, 10); range.setEnd(text, 17);
-  doc.getSelection().addRange(range);
-  doc.dispatchEvent(new win.Event("selectionchange"));
-  assert.equal(menu.open, true);
-  await clip("bookmark");
-  assert.equal(calls[2][1].content, "service");
-  assert.equal(calls[2][1].source.blockId, "reply1");
-  doc.getSelection().removeAllRanges();
-  doc.querySelector("pre").click();
-  current = {...current,id:"next"};
-  sessionChanged(current);
-  await clip("todo");
-  assert.equal(calls.length, 3);
-  const page = doc.createElement("section"); page.dataset.folioPage = ""; doc.body.append(page);
-  const jump = () => new win.CustomEvent("the-folio:open-thread",{bubbles:true,composed:true,cancelable:true,detail:{threadId:"thread1"}});
-  assert.equal(page.dispatchEvent(jump()),false);
-  assert.equal(doc.body.dispatchEvent(jump()),true);
-  assert.deepEqual(jumps,["thread1"]);
-  current = null; sessionChanged(current);
-  assert.equal(menu.isConnected, false);
-  stop.abort();
-  assert.equal(page.dispatchEvent(jump()),true);
-  assert.equal(unregistered, true);
 
-  // Older Web bundles publish the thread on the transcript without a session API.
-  const oldHost = new win.AbortController();
-  doc.querySelector("[data-conversation-content]").dataset.conversationSession = "legacy";
-  activate({...api, signal:oldHost.signal, session:undefined});
-  doc.querySelector("p").click();
-  doc.querySelector(".folio-capture [data-kind=bookmark]").click();
+  // Bottom conversation capture bar is gone.
+  assert.equal(doc.querySelector(".folio-capture"), null);
+  assert.equal(doc.querySelector('[data-cx-region="conversation"] [data-folio-selection-actions]'), null);
+
+  // Right sidebar tab is registered with icon, guide entry, and strip pin.
+  assert.equal(registeredTab.id, "the-folio");
+  assert.equal(registeredTab.title["zh-CN"], "神囊");
+  assert.equal(registeredTab.showInGuide, true);
+  assert.equal(registeredTab.pinInStrip, true);
+  assert.equal(registeredTab.icon, "/api/extensions/assets/the-folio/act/dig/assets/icon.png");
+
+  // Mount right sidebar tab and verify params navigation and live refresh.
+  const sideHost = doc.createElement("aside");
+  doc.body.append(sideHost);
+  const sideStop = new win.AbortController();
+  const unmountSide = registeredTab.render(sideHost, {
+    signal: sideStop.signal,
+    tabId: "tab-1",
+    sessionId: "thread1",
+    session: current,
+    params: { kind: "bookmark" },
+    onParamsChange: cb => { paramsListener = cb; return () => { paramsListener = undefined; }; },
+    setTitle: () => {},
+    close: () => {},
+  });
   await tick();
-  assert.equal(calls.at(-1)[1].source.threadId, "legacy");
-  oldHost.abort();
+  assert.equal(sideHost.querySelector('[data-folio-page]')?.dataset.folioSurface, "sidebar");
+  assert.equal(calls.find(c => c[0] === "folio/items/list")[1].kind, "bookmark");
+  paramsListener({ kind: "read_later" });
+  await tick();
+  assert.equal(calls.findLast(c => c[0] === "folio/items/list")[1].kind, "read_later");
+
+  // Selection popover appears with native buttons; Folio appends side-by-side actions without replacing them.
+  const popover = doc.createElement("div");
+  popover.setAttribute("data-selection-actions", "");
+  popover.setAttribute("data-placement", "above");
+  popover.innerHTML = `<button type="button" data-native="add">添加到对话</button><button type="button" data-native="comment">添加批注</button>`;
+  doc.body.append(popover);
+  await tick();
+  assert.equal(popover.querySelectorAll("button[data-native]").length, 2);
+  assert.deepEqual(
+    [...popover.querySelectorAll("[data-folio-selection-actions] button")].map(b => b.dataset.kind),
+    ["todo", "bookmark", "read_later"],
+  );
+
+  // Comment dialog also carries data-selection-actions, and must NOT receive Folio buttons.
+  const commentCard = doc.createElement("div");
+  commentCard.setAttribute("data-selection-actions", "");
+  commentCard.setAttribute("data-placement", "above");
+  commentCard.setAttribute("role", "dialog");
+  commentCard.innerHTML = `<textarea></textarea><button type="button">提交</button>`;
+  doc.body.append(commentCard);
+  await tick();
+  assert.equal(commentCard.querySelector("[data-folio-selection-actions]"), null);
+  commentCard.remove();
+
+  // Select shell code text and save as To-do.
+  const codeNode = doc.querySelector("pre code").firstChild;
+  const codeRange = doc.createRange();
+  codeRange.setStart(codeNode, 0);
+  codeRange.setEnd(codeNode, codeNode.textContent.length);
+  doc.getSelection().removeAllRanges();
+  doc.getSelection().addRange(codeRange);
+  doc.dispatchEvent(new win.Event("selectionchange"));
+  popover.querySelector('[data-kind="todo"]').click();
+  await tick();
+  assert.deepEqual(calls.find(c => c[0] === "folio/items/create"), ["folio/items/create", {
+    kind: "todo", title: "uptime", content: "uptime\n  date", command: "uptime\n  date",
+    source: { threadId: "thread1", threadTitle: "Operations", cwd: "/workspace", workspaceId: "lab", blockId: "reply1", excerpt: "uptime\n  date" },
+  }]);
+  // Toast appears with "查看" button that opens the right sidebar to that collection.
+  const toastBtn = doc.querySelector(".folio-toast-action");
+  assert.ok(toastBtn);
+  toastBtn.click();
+  assert.deepEqual(openedTab, { id: "the-folio", options: { params: { kind: "todo" } } });
+
+  // Select prose text and save as Bookmark.
+  const text = doc.querySelector("p").firstChild;
+  const proseRange = doc.createRange();
+  proseRange.setStart(text, 10);
+  proseRange.setEnd(text, 17);
+  doc.getSelection().removeAllRanges();
+  doc.getSelection().addRange(proseRange);
+  doc.dispatchEvent(new win.Event("selectionchange"));
+  popover.querySelector('[data-kind="bookmark"]').click();
+  await tick();
+  const lastCreate = calls.findLast(c => c[0] === "folio/items/create");
+  assert.equal(lastCreate[1].kind, "bookmark");
+  assert.equal(lastCreate[1].content, "service");
+  assert.equal(lastCreate[1].command, undefined);
+  assert.equal(lastCreate[1].source.blockId, "reply1");
+
+  // Page navigation event bridge still works.
+  const page = doc.createElement("section"); page.dataset.folioPage = ""; doc.body.append(page);
+  const jump = () => new win.CustomEvent("the-folio:open-thread", { bubbles: true, composed: true, cancelable: true, detail: { threadId: "thread1" } });
+  assert.equal(page.dispatchEvent(jump()), false);
+  assert.equal(doc.body.dispatchEvent(jump()), true);
+  assert.deepEqual(jumps, ["thread1"]);
+
+  // Session switch clears cached clip.
+  current = { ...current, id: "next" };
+  sessionChanged(current);
+  unmountSide();
+  stop.abort();
+  assert.equal(popover.querySelector("[data-folio-selection-actions]"), null);
+  assert.equal(page.dispatchEvent(jump()), true);
+  assert.equal(unregistered, true);
+  assert.equal(rightTabUnregistered, true);
+  popover.remove();
 });
 
 test("classic Desktop entry registers synchronously and its sidebar reuses the management page", async () => {

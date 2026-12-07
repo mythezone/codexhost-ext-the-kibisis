@@ -1,15 +1,293 @@
-.folio-capture {
-  color: var(--cx-page-text, CanvasText);
-  background: var(--cx-page-surface, Canvas);
-  border-top: 1px solid var(--cx-page-border, color-mix(in srgb, currentColor 18%, transparent));
-  padding: 4px 12px;
-  font: 0.82rem/1.5 ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
+.folio-selection-group {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
 }
-.folio-capture summary { cursor: pointer; width: fit-content; font-weight: 680; }
-.folio-capture summary::marker { color: light-dark(#9d6906, #ffd45b); }
-.folio-capture > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
-.folio-capture-preview { flex: 1 1 12em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.folio-capture button { font: inherit; font-weight: 650; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 58%, transparent); padding: 3px 10px; border-radius: 7px; cursor: pointer; }
-.folio-capture button:hover:enabled { background: #ffd45b; color: #15294b; border-color: #273b5a; }
-.folio-capture button:disabled { opacity: 0.5; cursor: default; }
-.folio-capture [role="status"]:empty { display: none; }
+
+.folio-selection-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: 1px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    transform 120ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.folio-selection-action::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+.folio-selection-action svg {
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.folio-selection-action:hover:enabled {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.folio-selection-action:active:enabled {
+  transform: scale(0.96);
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.folio-selection-action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.folio-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--dsw-alias-border-l2, var(--cx-page-border, color-mix(in srgb, currentColor 20%, transparent)));
+  background: var(--dsw-alias-button-primary-fill, light-dark(#171717, #f4f4f5));
+  color: var(--dsw-alias-label-primary-foreground, light-dark(#ffffff, #111827));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  font: 500 12.5px/1.35 var(--dsw-font-family, system-ui, -apple-system, sans-serif);
+  white-space: nowrap;
+}
+
+.folio-toast-error {
+  background: var(--dsw-alias-state-error-primary, #c93b2b);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.folio-toast-action {
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.folio-toast-action:hover {
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+@media (max-width: 480px) {
+  .folio-selection-action {
+    gap: 3px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+}
+
+.folio-rs-guide-cell {
+  width: 380px;
+  max-width: 100%;
+}
+
+.folio-rs-guide-entry {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 20px;
+  color: var(--dsw-alias-label-primary, light-dark(#171717, #f1f5f9));
+  font: inherit;
+  text-align: left;
+  background: var(--dsw-alias-bg-layer-1, light-dark(#ffffff, #1a1b1e));
+  border: 0.5px solid var(--dsw-alias-border-l3, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)));
+  border-radius: var(--dsw-radius-xl, 20px);
+  cursor: pointer;
+}
+
+.folio-rs-guide-entry:hover {
+  background: var(--dsw-alias-interactive-bg-hover, light-dark(#f4f5f7, #26282e));
+}
+
+.folio-rs-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.folio-rs-icon img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.folio-rs-guide-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.folio-rs-guide-title {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.folio-rs-guide-desc {
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary, light-dark(#6b7280, #9ca3af));
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.folio-rs-surface,
+.folio-shell:has(> .folio-page[data-folio-surface="sidebar"]) {
+  --cx-page-bg: var(--dsw-alias-bg-layer-1, light-dark(#ffffff, #1a1b1e));
+  --cx-page-surface: var(--dsw-alias-bg-layer-2, light-dark(#f6f7f9, #24262b));
+  --cx-page-text: var(--dsw-alias-label-primary, light-dark(#171717, #f1f5f9));
+  --cx-page-text-muted: var(--dsw-alias-label-secondary, light-dark(#525252, #9ca3af));
+  --cx-page-border: var(--dsw-alias-border-l2, light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)));
+  --cx-page-accent: var(--dsw-alias-state-business-primary, #2563eb);
+  --cx-page-danger: var(--dsw-alias-state-error-primary, #dc2626);
+  --cx-page-radius: var(--dsw-radius-md, 10px);
+  color-scheme: light;
+}
+
+body[data-ds-dark-theme] .folio-rs-surface,
+body[data-ds-dark-theme] .folio-shell:has(> .folio-page[data-folio-surface="sidebar"]),
+body[data-ds-dark-theme] .folio-rs-guide-entry,
+body[data-ds-dark-theme] .folio-toast {
+  color-scheme: dark;
+}
+
+.folio-rs-surface {
+  position: absolute;
+  inset: 38px 0 0 0;
+  z-index: calc(var(--dsh-dockkit-dock-layer, 10) + 5);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base, var(--cx-page-bg));
+  color: var(--cx-page-text);
+  border-left: 0.5px solid var(--dsw-alias-border-l3, var(--cx-page-border));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(var(--dsh-sidebar-width, 100%));
+  transition:
+    transform var(--ds-transition-duration-slow, 220ms) var(--ds-ease-in-out, ease),
+    opacity 120ms ease,
+    visibility 0s linear var(--ds-transition-duration-slow, 220ms);
+}
+
+[data-sidebar-right-panel][data-sidebar-right-open] .folio-rs-surface {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    transform var(--ds-transition-duration-slow, 220ms) var(--ds-ease-in-out, ease),
+    opacity 120ms ease;
+}
+
+.folio-rs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px 0 14px;
+  flex: none;
+  border-bottom: 0.5px solid var(--cx-page-border);
+  background: var(--cx-page-bg);
+}
+
+.folio-rs-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.folio-rs-header .folio-rs-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.folio-rs-header .folio-rs-icon img {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.folio-rs-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folio-rs-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cx-page-text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.folio-rs-close:hover {
+  background: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, currentColor 12%, transparent));
+  color: var(--cx-page-text);
+}
+
+.folio-rs-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}

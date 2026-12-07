@@ -19,7 +19,7 @@ try {
       charset: "utf8"
     });
     if (config.style) {
-      const styles = desktop ? ["desktop", "page"] : [target];
+      const styles = desktop || target === "web" ? [target, "page"] : [target];
       const css = await Promise.all(styles.map(name => readFile(`src/${name}/style.css`, "utf8")));
       await writeFile(path.join(stage, config.style), css.join("\n"));
     }

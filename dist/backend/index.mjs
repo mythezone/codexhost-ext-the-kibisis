@@ -505,7 +505,7 @@ async function activate(ctx) {
   handle("health", () => ({
     ok: true,
     extensionId: "the-folio",
-    version: "0.2.0",
+    version: "0.3.0",
     protocolVersion: 1,
     dataDir: dir,
     itemCount: items.length

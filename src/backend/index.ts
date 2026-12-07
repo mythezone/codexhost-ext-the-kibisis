@@ -242,7 +242,7 @@ export async function activate(ctx: {
     return item;
   }
 
-  handle("health", () => ({ ok: true, extensionId: "the-folio", version: "0.2.0",
+  handle("health", () => ({ ok: true, extensionId: "the-folio", version: "0.3.0",
     protocolVersion: 1, dataDir: dir, itemCount: items.length }));
   handle("items/list", p => list(items, p));
   handle("items/get", p => ({ item: get(p.id) }));

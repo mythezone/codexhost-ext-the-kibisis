@@ -3,6 +3,8 @@ import type { FolioItem, FolioItemKind, FolioItemStatus } from "../types.js";
 type PageApi = {
   locale: string;
   signal: AbortSignal;
+  surface?: "page" | "sidebar";
+  initialKind?: FolioItemKind;
   assets?: { url(path: string): Promise<string> };
   backend: { invoke(method: string, params?: Record<string, unknown>): Promise<unknown> };
   navigate?: { openThread(threadId: string): Promise<void> };
@@ -85,7 +87,7 @@ export function mount(root: HTMLElement, api: PageApi): () => void {
   }
 
   let active = !api.signal.aborted;
-  let kind: FolioItemKind = "todo";
+  let kind: FolioItemKind = api.initialKind && kinds.includes(api.initialKind) ? api.initialKind : "todo";
   let offset = 0;
   const previousOffsets: number[] = [];
   let listRevision = 0;
@@ -95,9 +97,12 @@ export function mount(root: HTMLElement, api: PageApi): () => void {
   let stats: Stats | undefined;
   const selected = new Set<string>();
   const downloads = new Map<string, number>();
+  const shell = el("div", "", "folio-shell");
   const page = el("section", "", "folio-page");
   page.dataset.folioPage = "";
+  if (api.surface) page.dataset.folioSurface = api.surface;
   page.lang = zh ? "zh-CN" : "en";
+  shell.append(page);
   const header = el("header", "", "folio-head");
   const title = el("h1", t("The Kibisis", "神囊"));
   const brand = el("div", "", "folio-brand");
@@ -491,20 +496,42 @@ export function mount(root: HTMLElement, api: PageApi): () => void {
   }
 
   page.append(header, summary, tabs, editorHost, filters, notice, bulk, list, pager);
+  function selectKind(nextKind: FolioItemKind) {
+    if (!active || !kinds.includes(nextKind)) return;
+    const changed = kind !== nextKind;
+    kind = nextKind;
+    if (changed) statusFilter.value = "";
+    renderTabs();
+    void resetList();
+    void loadStats();
+  }
+  const onItemsChanged = () => {
+    if (!active) return;
+    void loadStats();
+    if (!editorHost.childElementCount) void loadList();
+  };
+  const onSelectKind = (event: Event) => {
+    const nextKind = (event as CustomEvent<{ kind?: FolioItemKind }>).detail?.kind;
+    if (nextKind) selectKind(nextKind);
+  };
   function dispose() {
     active = false;
     api.signal.removeEventListener("abort", dispose);
+    win.removeEventListener("the-folio:items-changed", onItemsChanged);
+    root.removeEventListener("the-folio:select-kind", onSelectKind);
     win.clearTimeout(searchTimer);
     for (const [url, timer] of downloads) {
       win.clearTimeout(timer);
       win.URL.revokeObjectURL(url);
     }
     downloads.clear();
-    page.remove();
+    shell.remove();
   }
   if (active) {
-    root.append(page);
+    root.append(shell);
     api.signal.addEventListener("abort", dispose, { once: true });
+    win.addEventListener("the-folio:items-changed", onItemsChanged);
+    root.addEventListener("the-folio:select-kind", onSelectKind);
     renderTabs();
     void reload();
   }
