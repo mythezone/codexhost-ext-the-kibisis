@@ -113,7 +113,7 @@ async function load(path: string) {
     if (err.code !== "ENOENT") throw err;
     return null;
   });
-  if (!handle) return [];
+  if (!handle) return null;
   try {
     if (!(await handle.stat()).isFile()) throw Error("Invalid Folio index file");
     return storedItems(JSON.parse(await handle.readFile("utf8")));
@@ -198,8 +198,11 @@ export async function activate(ctx: {
 }) {
   const dir = ctx.dataDir, index = join(dir, "items.json");
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  let items = await load(index);
-  await collectBlobs(dir, items);
+  const loaded = await load(index);
+  await collectBlobs(dir, loaded);
+  let items = loaded ?? [];
+  // Commit an empty index before the first capture can leave an orphaned blob.
+  if (loaded === null) await save(items);
   const staleIndex = /^\.items-[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.tmp$/;
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.isFile() && staleIndex.test(entry.name)) await rm(join(dir, entry.name), { force: true });
@@ -242,7 +245,7 @@ export async function activate(ctx: {
     return item;
   }
 
-  handle("health", () => ({ ok: true, extensionId: "the-folio", version: "0.3.0",
+  handle("health", () => ({ ok: true, extensionId: "the-folio", version: "0.3.1",
     protocolVersion: 1, dataDir: dir, itemCount: items.length }));
   handle("items/list", p => list(items, p));
   handle("items/get", p => ({ item: get(p.id) }));

@@ -29,7 +29,7 @@ test("activates exactly nine stable methods; defaults and full provenance round-
   assert.deepEqual([...handlers.keys()].sort(), [
     "health", "items/list", "items/get", "items/create", "items/update", "items/delete", "files/read", "stats", "export",
   ].map(name => "folio/" + name).sort());
-  assert.deepEqual(await call("health"), { ok: true, extensionId: "the-folio", version: "0.3.0",
+  assert.deepEqual(await call("health"), { ok: true, extensionId: "the-folio", version: "0.3.1",
     protocolVersion: 1, dataDir: dir, itemCount: 0 });
   const source = { nodeId: "n", nodeName: "Node", workspaceId: "w", workspaceTitle: "Workspace",
     cwd: "/srv/app", threadId: "t", threadTitle: "Deploy", harnessId: "codex", blockId: "b",
@@ -204,8 +204,14 @@ test("failed index commit leaves in-memory items intact, a retry works", async t
   assert.equal((await (await boot(dir)).call("items/get", { id: saved.id })).item.title, "retry");
 });
 
-test("startup refuses malformed, unsupported, or symlinked indexes before collecting blobs", async t => {
-  const { create, dir } = await fixture(t);
+test("startup protects snapshots when the index is missing, malformed, unsupported, or symlinked", async t => {
+  const { dir, dispose } = await fixture(t);
+  await dispose();
+  // An interrupted first capture can leave a blob before its item is committed.
+  const orphan = join(dir, "blobs", "0".repeat(64));
+  await writeFile(orphan, "unfinished");
+  const { create } = await boot(dir);
+  await assert.rejects(readFile(orphan), { code: "ENOENT" });
   const file = await create("file", "owned", { fileContentBase64: "YQ==" });
   const index = join(dir, "items.json"), blob = join(dir, "blobs", file.fileMeta.vaultBlobId);
   const valid = await readFile(index, "utf8");
@@ -221,8 +227,13 @@ test("startup refuses malformed, unsupported, or symlinked indexes before collec
     assert.equal(await readFile(blob, "utf8"), "a");
     assert.equal(await readFile(stale, "utf8"), "temporary");
   }
+  await rm(index);
+  await assert.rejects(boot(dir), /items\.json.*missing/i);
+  assert.equal(await readFile(blob, "utf8"), "a");
+  assert.equal(await readFile(stale, "utf8"), "temporary");
   await writeFile(index, valid);
-  await boot(dir);
+  const recovered = await boot(dir);
+  assert.equal((await recovered.call("files/read", { id: file.id })).contentBase64, "YQ==");
   await assert.rejects(readFile(stale), { code: "ENOENT" });
   assert.equal(await readFile(unrelated, "utf8"), "keep");
   assert.equal(await readFile(blob, "utf8"), "a");

@@ -186,10 +186,14 @@ export async function readFileRpc(dataDir: string, item: FolioItem | undefined, 
   };
 }
 
-export async function collectBlobs(dataDir: string, remaining: readonly FolioItem[]) {
+export async function collectBlobs(dataDir: string, remaining: readonly FolioItem[] | null) {
   const dir = await blobDirectory(dataDir);
-  const live = new Set(remaining.map(item => item.fileMeta?.vaultBlobId));
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  if (remaining === null && entries.some(entry => SHA256_HEX.test(entry.name))) {
+    throw new Error("Folio items.json is missing but snapshots remain. Restore the matching index from backup.");
+  }
+  const live = new Set(remaining?.map(item => item.fileMeta?.vaultBlobId));
+  for (const entry of entries) {
     const owned = SHA256_HEX.test(entry.name) || /^\.folio-[0-9a-f-]{36}\.tmp$/.test(entry.name);
     if (owned && !live.has(entry.name) && (entry.isFile() || entry.isSymbolicLink())) {
       await rm(path.join(dir, entry.name), { force: true });

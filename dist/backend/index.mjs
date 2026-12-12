@@ -256,8 +256,12 @@ async function readFileRpc(dataDir, item, params) {
 }
 async function collectBlobs(dataDir, remaining) {
   const dir = await blobDirectory(dataDir);
-  const live = new Set(remaining.map((item) => item.fileMeta?.vaultBlobId));
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  if (remaining === null && entries.some((entry) => SHA256_HEX.test(entry.name))) {
+    throw new Error("Folio items.json is missing but snapshots remain. Restore the matching index from backup.");
+  }
+  const live = new Set(remaining?.map((item) => item.fileMeta?.vaultBlobId));
+  for (const entry of entries) {
     const owned = SHA256_HEX.test(entry.name) || /^\.folio-[0-9a-f-]{36}\.tmp$/.test(entry.name);
     if (owned && !live.has(entry.name) && (entry.isFile() || entry.isSymbolicLink())) {
       await rm(path.join(dir, entry.name), { force: true });
@@ -365,7 +369,7 @@ async function load(path2) {
     if (err.code !== "ENOENT") throw err;
     return null;
   });
-  if (!handle) return [];
+  if (!handle) return null;
   try {
     if (!(await handle.stat()).isFile()) throw Error("Invalid Folio index file");
     return storedItems(JSON.parse(await handle.readFile("utf8")));
@@ -457,8 +461,10 @@ function stats(items, p) {
 async function activate(ctx) {
   const dir = ctx.dataDir, index = join(dir, "items.json");
   await mkdir2(dir, { recursive: true, mode: 448 });
-  let items = await load(index);
-  await collectBlobs(dir, items);
+  const loaded = await load(index);
+  await collectBlobs(dir, loaded);
+  let items = loaded ?? [];
+  if (loaded === null) await save(items);
   const staleIndex = /^\.items-[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.tmp$/;
   for (const entry of await readdir2(dir, { withFileTypes: true })) {
     if (entry.isFile() && staleIndex.test(entry.name)) await rm2(join(dir, entry.name), { force: true });
@@ -505,7 +511,7 @@ async function activate(ctx) {
   handle("health", () => ({
     ok: true,
     extensionId: "the-folio",
-    version: "0.3.0",
+    version: "0.3.1",
     protocolVersion: 1,
     dataDir: dir,
     itemCount: items.length

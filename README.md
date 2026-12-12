@@ -72,7 +72,7 @@ For `folio/items/create` with `kind: "file"`, send either standard padded `fileC
 
 A Host-side snapshot can contain up to **50 MiB**. The reference Host limits each backend IPC message to **2 MiB** of JSON, so a single base64 upload or download carries slightly under **1.5 MiB** of raw data. Larger snapshots can be created by path on the Host. File bytes are retrieved via `folio/files/read`. Large text exports can be split into smaller selections.
 
-The single backend stores its index and content-addressed snapshots in `$CODEXHOST_DATA_DIR/host-extension-data/the-folio/`. Disable the extension before backing up or restoring the directory, including both `items.json` and `blobs/`.
+The single backend stores its index and content-addressed snapshots in `$CODEXHOST_DATA_DIR/host-extension-data/the-folio/`. Disable the extension before backing up or restoring the directory, including both `items.json` and `blobs/`. If `items.json` is missing while snapshots remain, startup stops and preserves the snapshots. Keep a copy of the directory and restore the matching index from backup before re-enabling the extension.
 
 ## Build and verify
 

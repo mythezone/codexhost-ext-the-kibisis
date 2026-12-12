@@ -70,7 +70,7 @@ try {
   await setEnabled(a, true);
   const health = await invoke(a, "health");
   assert.deepEqual(health, {
-    ok: true, extensionId: id, version: "0.3.0", protocolVersion: 1,
+    ok: true, extensionId: id, version: "0.3.1", protocolVersion: 1,
     dataDir: path.join(data, "host-extension-data", id), itemCount: 0,
   });
   const pids = inspectPids ? await backendPids() : [];

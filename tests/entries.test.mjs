@@ -10,7 +10,7 @@ test("release ZIP contains exactly the declared Host v2 package, with the built 
   const m = JSON.parse(readFileSync("manifest.json"));
   const archive = "dist-release/the-folio.zip";
   assert.equal(m.manifestVersion, 2);
-  assert.equal(m.version, "0.3.0");
+  assert.equal(m.version, "0.3.1");
   assert.deepEqual(m.name, {en: "The Kibisis", "zh-CN": "神囊"});
   assert.deepEqual(m.page.title, m.name);
   assert.equal(m.id, "the-folio");
